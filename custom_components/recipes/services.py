@@ -48,6 +48,7 @@ SAVE_SCHEMA = vol.Schema(
         vol.Optional("remove_photo"): cv.boolean,
         vol.Optional("cooked_count"): vol.All(vol.Coerce(int), vol.Range(min=0)),
         vol.Optional("time_minutes"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=1440))),
+        vol.Optional("source_url"): vol.Any(None, str),
         vol.Optional("favorite"): cv.boolean,
         vol.Optional("last_cooked"): vol.Any(None, cv.date),
     }

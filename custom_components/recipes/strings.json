@@ -73,6 +73,10 @@
           "name": "Cooking time",
           "description": "Total time in minutes (0 removes it)."
         },
+        "source_url": {
+          "name": "Source (link)",
+          "description": "Web page or video the recipe comes from (http or https). Empty removes it."
+        },
         "favorite": {
           "name": "Favorite",
           "description": "Mark or unmark the recipe as a favorite of the user who calls this action."

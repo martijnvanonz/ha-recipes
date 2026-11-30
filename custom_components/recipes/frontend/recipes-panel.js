@@ -74,6 +74,8 @@ const STRINGS = {
     doneToast: (n) => `Enjoy your meal! (made ${n}×)`,
     minutes: (n) => `${n} min`,
     timeLabel: "Cooking time (minutes)",
+    sourceLabel: "Source (link)",
+    source: "Source",
     filterMine: "My favorites",
     filterFav: "All favorites",
     filterQuick: "Quick",
@@ -153,6 +155,8 @@ const STRINGS = {
     doneToast: (n) => `Eet smakelijk! (${n}× gemaakt)`,
     minutes: (n) => `${n} min`,
     timeLabel: "Bereidingstijd (minuten)",
+    sourceLabel: "Bron (link)",
+    source: "Bron",
     filterMine: "Mijn favorieten",
     filterFav: "Alle favorieten",
     filterQuick: "Snel",
@@ -277,7 +281,7 @@ class RecipesPanel extends HTMLElement {
         this._render();
         break;
       case "new":
-        this._draft = { title: "", servings: 2, time_minutes: "", ingredients: [emptyRow()], steps: [""], photo: null, photo_url: null };
+        this._draft = { title: "", servings: 2, time_minutes: "", source_url: "", ingredients: [emptyRow()], steps: [""], photo: null, photo_url: null };
         this._current = null;
         this._view = "edit";
         this._render();
@@ -294,6 +298,7 @@ class RecipesPanel extends HTMLElement {
           photo_url: r.photo_url,
           cooked_count: r.cooked_count || 0,
           time_minutes: r.time_minutes || "",
+          source_url: r.source_url || "",
           last_cooked: r.last_cooked || "",
         };
         this._view = "edit";
@@ -522,6 +527,7 @@ class RecipesPanel extends HTMLElement {
         .filter((r) => r.name || r.amount || r.unit),
       steps: d.steps.map((s) => s.trim()).filter(Boolean),
       time_minutes: parseInt(d.time_minutes, 10) > 0 ? Math.min(1440, parseInt(d.time_minutes, 10)) : null,
+      source_url: (d.source_url || "").trim() || null,
       ...(d.id ? { cooked_count: Math.max(0, parseInt(d.cooked_count, 10) || 0), last_cooked: d.last_cooked || null } : {}),
       photo: d.photo || null,
     };
@@ -848,6 +854,7 @@ class RecipesPanel extends HTMLElement {
           ${r.time_minutes ? `<ha-icon icon="mdi:timer-outline" class="sep-icon"></ha-icon> ${t.minutes(r.time_minutes)}` : ""}
           <ha-icon icon="mdi:chef-hat" class="sep-icon"></ha-icon> ${this._cookedLine(r)}</div>
         ${this._favNames(r) ? `<div class="meta big fav-line"><ha-icon icon="mdi:heart"></ha-icon> ${esc(t.favoriteOf(this._favNames(r)))}</div>` : ""}
+        ${this._sourceHtml(r)}
         <div class="actions">
           <button class="primary wide" data-action="open-add" ${r.ingredients.length ? "" : "disabled"}>
             <ha-icon icon="mdi:cart-plus"></ha-icon><span>${t.addToList}</span>
@@ -868,6 +875,18 @@ class RecipesPanel extends HTMLElement {
           </button>
         </div>
       </div>`;
+  }
+
+  _sourceHtml(r) {
+    if (!/^https?:\/\//i.test(r.source_url || "")) return "";
+    let host;
+    try {
+      host = new URL(r.source_url).hostname.replace(/^www\./, "");
+    } catch (e) {
+      return "";
+    }
+    return `<div class="meta big source-line"><ha-icon icon="mdi:link-variant" title="${this._t.source}"></ha-icon>
+      <a href="${esc(r.source_url)}" target="_blank" rel="noopener noreferrer" aria-label="${this._t.source}: ${esc(host)}">${esc(host)}</a></div>`;
   }
 
   _editHtml() {
@@ -895,6 +914,9 @@ class RecipesPanel extends HTMLElement {
           <div><label for="f-time">${t.timeLabel}</label>
             <input id="f-time" data-field="time_minutes" type="number" min="0" max="1440" inputmode="numeric" value="${esc(d.time_minutes)}"></div>
         </div>
+        <label for="f-source">${t.sourceLabel}</label>
+        <input id="f-source" data-field="source_url" type="url" inputmode="url" placeholder="https://…" value="${esc(d.source_url)}"
+               autocomplete="off" autocapitalize="none" spellcheck="false">
         ${d.id ? `
         <div class="two-col">
           <div><label for="f-count">${t.cookedCount}</label>
@@ -1039,6 +1061,7 @@ const STYLE = `
          background: rgba(0,0,0,.35); color: #fff; display: flex; align-items: center; justify-content: center; --mdc-icon-size: 22px; }
   .fav.on { color: #ff4d6d; background: rgba(255,255,255,.92); }
   .fav-line { color: #e0445e; }
+  .source-line a { color: var(--primary-color); text-decoration: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .round-fav { width: 48px; padding: 0; justify-content: center; }
   .round-fav.on { color: #e0445e; border-color: #e0445e; }
   .chip { display: inline-flex; align-items: center; gap: 4px; --mdc-icon-size: 16px; }

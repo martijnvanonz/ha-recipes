@@ -51,6 +51,11 @@ save:
           max: 1440
           unit_of_measurement: min
           mode: box
+    source_url:
+      example: https://www.example.com/beef-tacos
+      selector:
+        text:
+          type: url
     favorite:
       selector:
         boolean:

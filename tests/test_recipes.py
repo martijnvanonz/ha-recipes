@@ -268,6 +268,7 @@ async def test_migrates_text_ingredients(hass: HomeAssistant, hass_storage) -> N
     assert await hass.config_entries.async_setup(entry.entry_id)
     recipe = (await call(hass, "list"))["recipes"][0]
     assert recipe["ingredients"] == [{"amount": "2", "unit": "", "name": "eggs"}, {"amount": "", "unit": "", "name": "salt"}]
+    assert recipe["source_url"] is None and recipe["time_minutes"] is None
 
 
 async def test_planned_recipe(hass: HomeAssistant, setup, hass_ws_client) -> None:
@@ -405,3 +406,37 @@ async def test_time_and_favorites(hass: HomeAssistant, setup, hass_ws_client, ha
 
     await ws.send_json({"id": 4, "type": "recipes/save", "recipe_id": recipe["id"], "time_minutes": 40})
     assert (await ws.receive_json())["result"]["recipe"]["time_minutes"] == 40
+
+
+async def test_source_url(hass: HomeAssistant, setup, hass_ws_client) -> None:
+    url = "https://www.youtube.com/watch?v=abc"
+    recipe = (await call(hass, "save", {**TACOS, "source_url": f"  {url} "}))["recipe"]
+    assert recipe["source_url"] == url
+    assert (await call(hass, "list"))["recipes"][0]["source_url"] == url
+    # Other changes leave it alone; "" clears it.
+    assert (await call(hass, "save", {"id": recipe["id"], "servings": 3}))["recipe"]["source_url"] == url
+    assert (await call(hass, "save", {"id": recipe["id"], "source_url": ""}))["recipe"]["source_url"] is None
+    assert (await call(hass, "save", {"id": recipe["id"], "source_url": "HTTP://Example.com/x"}))["recipe"]["source_url"] == "HTTP://Example.com/x"
+
+    for bad in ("javascript:alert(1)", "ftp://x", "data:text/html,hi", "example.com", "https://x/" + "a" * 2000):
+        with pytest.raises(ServiceValidationError):
+            await call(hass, "save", {"id": recipe["id"], "source_url": bad})
+    assert (await call(hass, "list"))["recipes"][0]["source_url"] == "HTTP://Example.com/x"
+
+    ws = await hass_ws_client(hass)
+    await ws.send_json({"id": 1, "type": "recipes/save", "recipe_id": recipe["id"], "source_url": url})
+    assert (await ws.receive_json())["result"]["recipe"]["source_url"] == url
+    await ws.send_json({"id": 2, "type": "recipes/save", "recipe_id": recipe["id"], "source_url": "javascript:alert(1)"})
+    assert (await ws.receive_json())["success"] is False
+    await ws.send_json({"id": 3, "type": "recipes/save", "recipe_id": recipe["id"], "source_url": None})
+    assert (await ws.receive_json())["result"]["recipe"]["source_url"] is None
+
+    # The planned recipe sensor shows the link and follows changes.
+    sensor = "sensor.recipes_planned_recipe"
+    await call(hass, "save", {"id": recipe["id"], "source_url": url})
+    await call(hass, "plan", {"id": recipe["id"]}, response=False)
+    await hass.async_block_till_done()
+    assert hass.states.get(sensor).attributes["source_url"] == url
+    await call(hass, "save", {"id": recipe["id"], "source_url": ""})
+    await hass.async_block_till_done()
+    assert hass.states.get(sensor).attributes["source_url"] is None

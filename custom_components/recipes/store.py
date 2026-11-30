@@ -53,6 +53,7 @@ class Recipe:
     cooked_count: int = 0
     last_cooked: str | None = None  # local date, YYYY-MM-DD
     time_minutes: int | None = None  # total cooking time
+    source_url: str | None = None  # where the recipe comes from (http/https only)
     favorites: list[str] = field(default_factory=list)  # HA user ids
 
     def as_dict(self) -> dict[str, Any]:
@@ -298,6 +299,11 @@ class RecipeStore:
                 if not 1 <= minutes <= 24 * 60:
                     raise RecipeError("Cooking time must be 1 to 1440 minutes")
                 recipe.time_minutes = minutes
+        if "source_url" in data:
+            url = str(data["source_url"] or "").strip()
+            if url and (not re.match(r"https?://", url, re.IGNORECASE) or len(url) > 2000):
+                raise RecipeError("The source must be a web link that starts with http:// or https:// (max 2000 characters)")
+            recipe.source_url = url or None
         if "cooked_count" in data and data["cooked_count"] is not None:
             count = int(data["cooked_count"])
             if count < 0:

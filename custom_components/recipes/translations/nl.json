@@ -73,6 +73,10 @@
           "name": "Bereidingstijd",
           "description": "Totale tijd in minuten (0 haalt het weg)."
         },
+        "source_url": {
+          "name": "Bron (link)",
+          "description": "Webpagina of video waar het recept vandaan komt (http of https). Leeg haalt het weg."
+        },
         "favorite": {
           "name": "Favoriet",
           "description": "Maak het recept wel of geen favoriet van de gebruiker die deze actie uitvoert."

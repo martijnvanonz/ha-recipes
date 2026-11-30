@@ -89,6 +89,7 @@ async def ws_set_list(hass, connection, msg) -> None:
         vol.Optional("photo"): vol.Any(str, None),
         vol.Optional("cooked_count"): vol.All(int, vol.Range(min=0)),
         vol.Optional("time_minutes"): vol.Any(None, vol.All(int, vol.Range(min=0, max=1440))),
+        vol.Optional("source_url"): vol.Any(None, str),
         vol.Optional("last_cooked"): vol.Any(None, str),
     }
 )
@@ -98,7 +99,7 @@ async def ws_save(hass, connection, msg) -> None:
     store = _data(hass).store
     data = {
         k: msg[k]
-        for k in ("title", "servings", "ingredients", "steps", "cooked_count", "last_cooked", "time_minutes")
+        for k in ("title", "servings", "ingredients", "steps", "cooked_count", "last_cooked", "time_minutes", "source_url")
         if k in msg
     }
     if "recipe_id" in msg:

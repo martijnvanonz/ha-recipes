@@ -20,7 +20,7 @@ async def async_setup_entry(
 
 
 class PlannedRecipeSensor(SensorEntity):
-    """State: title of the planned recipe. Attributes: servings, ingredients, steps, photo."""
+    """State: title of the planned recipe. Attributes: servings, ingredients, steps, source_url, photo."""
 
     _attr_has_entity_name = True
     _attr_translation_key = "planned_recipe"
@@ -63,5 +63,6 @@ class PlannedRecipeSensor(SensorEntity):
             "servings": info["servings"],
             "ingredients": info["ingredients_text"],
             "steps": info["steps"],
+            "source_url": info["source_url"],
             "planned_since": info["planned_since"],
         }
